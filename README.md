@@ -6,20 +6,20 @@
 
 ## 安装
 
-将仓库推送到公开 GitHub 仓库后，使用仓库地址安装。把 `OWNER/REPO` 替换成实际 GitHub 路径，把 `<skill-id>` 替换成目录中的 skill 名称。
+使用 GitHub 仓库 `Paxxs/my-skills` 安装。把 `<skill-id>` 替换成目录中的 skill 名称。
 
 ```bash
 # 查看仓库中可安装的 skills
-npx skills add OWNER/REPO --list
+npx skills add Paxxs/my-skills --list
 
 # 安装一个 skill
-npx skills add OWNER/REPO --skill <skill-id>
+npx skills add Paxxs/my-skills --skill <skill-id>
 
 # 安装多个指定的 skills
-npx skills add OWNER/REPO --skill <skill-id> --skill <another-skill-id>
+npx skills add Paxxs/my-skills --skill <skill-id> --skill <another-skill-id>
 ```
 
-在 [skills.sh](https://skills.sh/) 搜索仓库名或 skill 名称。skills.sh 的公开目录与安装统计依赖仓库公开可访问，以及用户通过 CLI 安装产生的数据。
+在 [skills.sh](https://skills.sh/Paxxs/my-skills) 访问仓库页面，也可以搜索具体 skill 名称。公开访问和安装统计取决于仓库可公开访问，以及用户通过 CLI 安装产生的数据。
 
 ## 目录结构
 
