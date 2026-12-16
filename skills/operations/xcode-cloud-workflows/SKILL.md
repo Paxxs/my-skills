@@ -45,7 +45,30 @@ For App Store uploads, verify that Xcode Cloud can use the developer team and Ap
 
 Xcode Cloud's next build number is scoped to the Cloud product and can be consumed by failed runs or other workflows. Read it before a run, compare it with existing App Store Connect builds, and never lower it to retry. If App Store Connect reports a closed pre-release train or requires a higher `CFBundleShortVersionString`, increment the app's marketing version and keep embedded app extensions aligned before uploading again. A higher build number alone does not reopen a closed version train.
 
-Before a release build, compare the marketing version in the selected commit with the version currently available in App Store Connect. Do not assume an old version tag is still uploadable just because its Archive succeeds. A newer store release may have closed the older pre-release train. When the version appears stale, inspect the complete Xcode Cloud diagnostics, the build/upload record, and Apple's delivery notification for an explicit rejection before attributing the failure to the version train.
+### Required version preflight before push or run
+
+Resolve the upload's marketing version from App Store Connect before triggering a release or TestFlight archive. Do this before an upload error occurs.
+
+1. Read `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` for every app and embedded target in the selected scheme. Confirm which target settings apply to the Archive configuration.
+2. List App Store versions and inspect their `versionString`, `appStoreState`, and `appVersionState`:
+
+   ```sh
+   asc versions list --app APP_ID --platform IOS --output json
+   ```
+
+3. Choose the marketing version according to the intended train. If ASC already has an open version record for the intended release, such as `PREPARE_FOR_SUBMISSION`, align the app and extension targets to that exact version. If there is no open version record and the project version matches the latest `READY_FOR_SALE` version, treat that released train as potentially closed and determine the next version before uploading. Do not blindly increment past a version record that ASC has already created for the planned release.
+4. Compare the candidate version with uploaded builds and their upload state when needed:
+
+   ```sh
+   asc builds info --app APP_ID --latest --version VERSION --platform IOS \
+     --include buildUpload,preReleaseVersion,buildBetaDetail,betaGroups
+   ```
+
+5. Keep `CURRENT_PROJECT_VERSION` monotonic and separate from `MARKETING_VERSION`. Never lower the Cloud build number to retry a run. A higher build number alone does not reopen a closed pre-release train.
+
+Do not infer a version-train rejection from a generic Cloud preparation, export, or proxy failure. Confirm it from an explicit App Store Connect or ITMS diagnostic. For example, `Session Proxy Provider` authentication errors and a message that no account has App Store Connect access for the developer team identify an account/access failure, not a duplicate-version rejection. Resolve the indicated cause rather than changing the marketing version speculatively.
+
+Observed case: the project was at `1.9.7`, which ASC marked `READY_FOR_SALE`, while ASC already had `2.0.0` in `PREPARE_FOR_SUBMISSION`. Aligning the project to `2.0.0` produced Cloud build 34, uploaded as `2.0.0 (34)` with processing state `VALID` and internal TestFlight state `IN_BETA_TESTING`. The previous Cloud run's export failure explicitly reported that `Session Proxy Provider` could not authenticate and no ASC-accessible account was found for the team. Treat the version preflight and the authentication diagnosis as separate checks. The successful version change does not erase or reclassify that earlier authentication error.
 
 Audit every app and embedded extension target in the release scheme, including platform-specific extensions and action extensions. Keep their `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` aligned with the containing app as required by the archive. A warning that an extension's `CFBundleVersion` differs from the app's can predict App Store Connect preparation failure even when Xcode has produced an archive and exported packages. Do not limit the version check to the main app target.
 
